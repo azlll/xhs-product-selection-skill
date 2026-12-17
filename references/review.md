@@ -2,23 +2,23 @@
 
 先问不清楚的账号、观察期、归因方式、退款截止和实际结算。匹配任务、商品、笔记、策略版本及预测快照。不同流量来源、直播和图文分开解释，曝光不等于阅读，点击次数不混用点击人数。数据不成熟就保留快照，暂不调整策略。真实复盘前读 [目录规则](storage.md)。
 
-在 T/data/review.json 写单条快照。下列是格式演示，不得写入真实历史。
+未获准读取历史时仅在对话中复盘。已授权读取但未授权追加时，省略下方 --confirmed，脚本只读分析。仅用户明确要求追加真实历史后使用该参数。允许文件计算时在 T/data/review.json 写单条快照。下列是格式演示，不得写入真实历史。
 
 ```json
 {"observed_at":"2026-01-05T10:00:00+08:00","demo":true,"account":"演示号","id":"笔记1-7日","note_id":"笔记1","category":"数码","format":"图文","window_days":7,"mature":true,"exposures":5000,"clicks":100,"orders":5,"refunds":1,"settlement":42,"cost":18,"product_id":"P01","task":"原任务名","strategy":"稳定出单","prediction":{"orders":8,"net":60}}
 ```
 
 ```bash
-python3 -B "$S/scripts/project.py" --project "$P" review "$ACCOUNT" "$T/data/review.json"
+python3 -B "$S/scripts/project.py" --project "$P" review "$ACCOUNT" "$T/data/review.json" --confirmed
 ```
 
-cost 是本轮实际总成本，净收益差按已结算金额减总成本再减预测净收益计算。将标准输出存到 T/data/review-result.json。仅真实且用户允许留档的记录调用，明确 demo 为 false。追加到对应账号的 history.jsonl。每条 id 唯一，同一笔记不同时间使用不同 id，保持 note_id 不变。零分母或缺失不出比率。按同账号、类目、形式和窗口取每篇最新成熟快照，排除本篇，至少三篇才计算各指标中位数。检查样本量、投流干扰和结算完整性，不因少量点击就认定商品失败。
+cost 是本轮实际总成本，净收益差按已结算金额减总成本再减预测净收益计算。将标准输出存到 T/data/review-result.json。只处理真实记录，明确 demo 为 false。确认后追加到对应账号的 history.jsonl。每条 id 唯一，同一笔记不同时间使用不同 id，保持 note_id 不变。零分母或缺失不出比率。按同账号、类目、形式和窗口取每篇最新成熟快照，排除本篇，至少三篇才计算各指标中位数。检查样本量、投流干扰和结算完整性，不因少量点击就认定商品失败。
 
 - 曝光弱先看主题和分发。若有阅读数据，再分封面打开率和阅读后商品点击率。
 - 点击低先测商品展示、场景与植入。成交低先查价格、评价与规格。退款失佣偏高先停加推，核实质量。
 - 展示预计和实际订单、毛佣金、已结算金额、扣相同成本后的差额。区分流量、转化、退款与成本影响，数据不足列待补字段。
 - 给出下一轮只改一个变量的测试、目标指标、相同观察期和停止条件。提议策略变化时用同一批候选对照新旧排序，问“是否把该账号后续默认策略从原策略改为建议策略？”未确认不写。
 
-确认后运行 `python3 -B "$S/scripts/project.py" --project "$P" strategy "$ACCOUNT" "利润优先" --confirmed`。恢复时从 versions 选旧策略，再经确认追加一个恢复版本。明确指定 R 时替换 --project 参数。
+确认后运行 `python3 -B "$S/scripts/project.py" --project "$P" strategy "$ACCOUNT" "利润优先" --confirmed`。恢复时从 versions 选旧策略，再经确认追加一个恢复版本。明确指定 R 时保留 --project 并追加 --output-root "$R"。
 
 补录时填写带时区的实际观察时间 observed_at。优先取观察时间较新的成熟快照，无时间记录优先级最低，仅同时间按写入顺序取最后一条。
